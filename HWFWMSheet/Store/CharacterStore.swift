@@ -13,9 +13,15 @@ final class CharacterStore: ObservableObject {
         URL.documentsDirectory.appending(path: "characters.json")
     }
 
-    init(fileURL: URL = CharacterStore.defaultFileURL) {
+    /// - Parameter seedExamples: on first launch (no save file yet), start with the example characters.
+    init(fileURL: URL = CharacterStore.defaultFileURL, seedExamples: Bool = true) {
         self.fileURL = fileURL
-        load()
+        if seedExamples && !FileManager.default.fileExists(atPath: fileURL.path) {
+            characters = ExampleCharacters.all
+            save()
+        } else {
+            load()
+        }
         autosave = $characters
             .dropFirst()
             .debounce(for: .milliseconds(400), scheduler: RunLoop.main)
@@ -50,6 +56,10 @@ final class CharacterStore: ObservableObject {
         let character = PlayerCharacter()
         characters.append(character)
         return character
+    }
+
+    func addExample(_ character: PlayerCharacter) {
+        characters.append(character)
     }
 
     func delete(at offsets: IndexSet) {

@@ -32,7 +32,7 @@ final class PersistenceTests: XCTestCase {
             .appending(path: "characters-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
 
-        let store = CharacterStore(fileURL: url)
+        let store = CharacterStore(fileURL: url, seedExamples: false)
         store.addCharacter()
         store.characters[0].name = "Farrah"
         store.save()
@@ -40,5 +40,35 @@ final class PersistenceTests: XCTestCase {
         let reloaded = CharacterStore(fileURL: url)
         XCTAssertEqual(reloaded.characters.count, 1)
         XCTAssertEqual(reloaded.characters.first?.name, "Farrah")
+    }
+
+    func testFirstLaunchSeedsExampleButNotAfterDeletingIt() {
+        let url = FileManager.default.temporaryDirectory
+            .appending(path: "characters-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let store = CharacterStore(fileURL: url)
+        XCTAssertEqual(store.characters.map(\.name), ["Tim E. Less"])
+
+        store.characters.removeAll()
+        store.save()
+        XCTAssertTrue(CharacterStore(fileURL: url).characters.isEmpty)
+    }
+
+    func testTimELessMatchesSheet() {
+        let tim = ExampleCharacters.timELess()
+        XCTAssertEqual(tim.rank, "Diamond")
+        XCTAssertEqual(Attribute.allCases.map { tim.stat($0).score }, [13, 17, 17, 17, 15, 15])
+        XCTAssertEqual(tim.essences.map(\.linkedAttribute), [.dex, .wis, .con])
+        XCTAssertEqual(tim.confluence.linkedAttribute, .int)
+        // Gun d12+3, Time d10+2, Split d8+3, Paradox d20+3
+        XCTAssertEqual(tim.essences.map { tim.statSummary($0.linkedAttribute) },
+                       ["DEX d12 +3", "WIS d10 +2", "CON d8 +3"])
+        XCTAssertEqual(tim.statSummary(tim.confluence.linkedAttribute), "INT d20 +3")
+        XCTAssertTrue((tim.essences + [tim.confluence]).allSatisfy { essence in
+            essence.abilities.count == Essence.abilityCount && essence.abilities.allSatisfy { !$0.name.isEmpty }
+        })
+        XCTAssertEqual(Set((tim.essences + [tim.confluence]).flatMap(\.abilities).filter(\.isHeal).map(\.name)),
+                       ["Temporal Rewind", "Divide the Wound"])
     }
 }

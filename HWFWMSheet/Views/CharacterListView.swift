@@ -30,8 +30,17 @@ struct CharacterListView: View {
                     if !store.characters.isEmpty { EditButton() }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        store.addCharacter()
+                    Menu {
+                        Button {
+                            store.addCharacter()
+                        } label: {
+                            Label("New Character", systemImage: "person.badge.plus")
+                        }
+                        Section("Examples") {
+                            ForEach(ExampleCharacters.all, id: \.name) { example in
+                                Button(example.name) { store.addExample(example) }
+                            }
+                        }
                     } label: {
                         Label("Add Character", systemImage: "plus")
                     }
