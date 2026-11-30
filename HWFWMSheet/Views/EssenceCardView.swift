@@ -8,7 +8,9 @@ struct EssenceCardView: View {
     let onRollEssence: () -> Void
     let onRollAbility: (Ability) -> Void
 
-    @State private var editing: EditTarget?
+    @State private var viewing: AbilityTarget?
+    /// Ability to roll once the detail sheet has finished closing.
+    @State private var pendingRoll: Ability?
 
     var body: some View {
         TextField("\(placeholder) name", text: $essence.name)
@@ -28,7 +30,7 @@ struct EssenceCardView: View {
         ForEach(Array(essence.abilities.enumerated()), id: \.element.id) { index, ability in
             HStack(alignment: .center) {
                 Button {
-                    editing = EditTarget(id: index)
+                    viewing = AbilityTarget(id: index)
                 } label: {
                     AbilityRowLabel(ability: ability, slot: index + 1)
                 }
@@ -43,13 +45,25 @@ struct EssenceCardView: View {
                 .accessibilityLabel("Roll \(ability.name)")
             }
         }
-        .sheet(item: $editing) { target in
-            AbilityEditView(ability: $essence.abilities[target.id])
+        .sheet(item: $viewing, onDismiss: {
+            if let ability = pendingRoll {
+                pendingRoll = nil
+                onRollAbility(ability)
+            }
+        }) { target in
+            let abilityBinding = $essence.abilities[target.id]
+            AbilityDetailView(
+                ability: abilityBinding,
+                essence: essence,
+                essenceLabel: essence.name.isEmpty ? placeholder : essence.name,
+                character: character,
+                onRoll: { pendingRoll = abilityBinding.wrappedValue }
+            )
         }
     }
 }
 
-private struct EditTarget: Identifiable {
+private struct AbilityTarget: Identifiable {
     let id: Int
 }
 
@@ -60,7 +74,7 @@ private struct AbilityRowLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                Text(ability.name.isEmpty ? "Ability \(slot) - tap to edit" : ability.name)
+                Text(ability.name.isEmpty ? "Ability \(slot) - tap to view" : ability.name)
                     .foregroundStyle(ability.name.isEmpty ? Color.secondary : Color.primary)
                 if ability.isHeal {
                     Image(systemName: "cross.fill")
@@ -72,7 +86,7 @@ private struct AbilityRowLabel: View {
                 Text(ability.details)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .lineLimit(3)
             }
             if !ability.dice.isEmpty {
                 Text("Effect: \(ability.dice)")
@@ -80,7 +94,13 @@ private struct AbilityRowLabel: View {
                     .foregroundStyle(.tint)
             }
         }
+        .padding(.trailing, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .trailing) {
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
         .contentShape(Rectangle())
     }
 }

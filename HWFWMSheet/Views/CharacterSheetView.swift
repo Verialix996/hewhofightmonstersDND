@@ -10,76 +10,36 @@ struct CharacterSheetView: View {
     @State private var shownResult: RollResult?
     @State private var showDamage = false
     @State private var showRecovery = false
+    @State private var tab: SheetTab = .sheet
 
     private static let historyLimit = 20
 
     private var activeDC: Int? { useDC ? dc : nil }
 
     var body: some View {
-        Form {
-            Section("Character") {
-                TextField("Name", text: $character.name)
-                TextField("Rank (e.g. Iron)", text: $character.rank)
-                TextField("Notes", text: $character.notes, axis: .vertical)
-                    .lineLimit(2...6)
+        Group {
+            switch tab {
+            case .sheet:
+                sheetTab
+            case .essence(let index):
+                essenceTab(index)
+            case .confluence:
+                confluenceTab
             }
-
-            healthSection
-
-            Section {
-                Toggle("Roll against a DC", isOn: $useDC)
-                if useDC {
-                    Stepper("DC \(dc)", value: $dc, in: 1...99)
+        }
+        .safeAreaInset(edge: .top) {
+            Picker("Section", selection: $tab) {
+                Text("Sheet").tag(SheetTab.sheet)
+                ForEach(character.essences.indices, id: \.self) { index in
+                    Text(shortName(character.essences[index], fallback: "Ess. \(index + 1)"))
+                        .tag(SheetTab.essence(index))
                 }
-            } header: {
-                Text("Rolls")
-            } footer: {
-                Text("A max roll explodes: roll again and add. If the die's average plus the modifier meets the DC, it's an automatic pass.")
+                Text(shortName(character.confluence, fallback: "Confl.")).tag(SheetTab.confluence)
             }
-
-            Section("Attributes") {
-                AttributesGridView(character: $character) { attribute in
-                    present(RollEngine.check(label: "\(attribute.fullName) check",
-                                             attribute: attribute,
-                                             stat: character.stat(attribute),
-                                             dc: activeDC))
-                }
-            }
-
-            ForEach(character.essences.indices, id: \.self) { index in
-                Section("Essence \(index + 1)") {
-                    EssenceCardView(
-                        placeholder: "Essence \(index + 1)",
-                        essence: $character.essences[index],
-                        character: character,
-                        onRollEssence: {
-                            rollEssence(character.essences[index], fallback: "Essence \(index + 1)")
-                        },
-                        onRollAbility: { ability in
-                            rollAbility(ability, in: character.essences[index])
-                        }
-                    )
-                }
-            }
-
-            Section("Confluence") {
-                EssenceCardView(
-                    placeholder: "Confluence",
-                    essence: $character.confluence,
-                    character: character,
-                    onRollEssence: { rollEssence(character.confluence, fallback: "Confluence") },
-                    onRollAbility: { ability in rollAbility(ability, in: character.confluence) }
-                )
-            }
-
-            if !history.isEmpty {
-                Section("Recent Rolls") {
-                    ForEach(history) { result in
-                        RollSummaryView(result: result, compact: true)
-                    }
-                    Button("Clear History", role: .destructive) { history.removeAll() }
-                }
-            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(.bar)
         }
         .navigationTitle(character.name.isEmpty ? "Character" : character.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -93,6 +53,98 @@ struct CharacterSheetView: View {
         .sheet(isPresented: $showRecovery) {
             RecoveryView(character: $character, onResult: addToHistory)
         }
+    }
+
+    private var sheetTab: some View {
+        Form {
+            Section("Character") {
+                TextField("Name", text: $character.name)
+                TextField("Rank (e.g. Iron)", text: $character.rank)
+                TextField("Notes", text: $character.notes, axis: .vertical)
+                    .lineLimit(2...6)
+            }
+
+            healthSection
+
+            dcSection
+
+            Section("Attributes") {
+                AttributesGridView(character: $character) { attribute in
+                    present(RollEngine.check(label: "\(attribute.fullName) check",
+                                             attribute: attribute,
+                                             stat: character.stat(attribute),
+                                             dc: activeDC))
+                }
+            }
+
+            if !history.isEmpty {
+                Section("Recent Rolls") {
+                    ForEach(history) { result in
+                        RollSummaryView(result: result, compact: true)
+                    }
+                    Button("Clear History", role: .destructive) { history.removeAll() }
+                }
+            }
+        }
+    }
+
+    private func essenceTab(_ index: Int) -> some View {
+        Form {
+            dcSection
+            Section {
+                EssenceCardView(
+                    placeholder: "Essence \(index + 1)",
+                    essence: $character.essences[index],
+                    character: character,
+                    onRollEssence: {
+                        rollEssence(character.essences[index], fallback: "Essence \(index + 1)")
+                    },
+                    onRollAbility: { ability in
+                        rollAbility(ability, in: character.essences[index])
+                    }
+                )
+            } header: {
+                Text("Essence \(index + 1) \u{2022} HP \(character.hp)/\(PlayerCharacter.maxHP)")
+            }
+        }
+        .id(SheetTab.essence(index))
+    }
+
+    private var confluenceTab: some View {
+        Form {
+            dcSection
+            Section {
+                EssenceCardView(
+                    placeholder: "Confluence",
+                    essence: $character.confluence,
+                    character: character,
+                    onRollEssence: { rollEssence(character.confluence, fallback: "Confluence") },
+                    onRollAbility: { ability in rollAbility(ability, in: character.confluence) }
+                )
+            } header: {
+                Text("Confluence \u{2022} HP \(character.hp)/\(PlayerCharacter.maxHP)")
+            }
+        }
+    }
+
+    private var dcSection: some View {
+        Section {
+            Toggle("Roll against a DC", isOn: $useDC)
+            if useDC {
+                Stepper("DC \(dc)", value: $dc, in: 1...99)
+            }
+        } header: {
+            Text("Rolls")
+        } footer: {
+            Text("A max roll explodes: roll again and add. If the die's average plus the modifier meets the DC, it's an automatic pass.")
+        }
+    }
+
+    /// Segment label: the essence name without its "(Type)" suffix, e.g. "Gun (Power)" -> "Gun".
+    private func shortName(_ essence: Essence, fallback: String) -> String {
+        let base = essence.name.split(separator: "(").first?
+            .trimmingCharacters(in: .whitespaces) ?? ""
+        return base.isEmpty ? fallback : base
     }
 
     private var healthSection: some View {
@@ -143,4 +195,10 @@ struct CharacterSheetView: View {
             history.removeLast(history.count - Self.historyLimit)
         }
     }
+}
+
+private enum SheetTab: Hashable {
+    case sheet
+    case essence(Int)
+    case confluence
 }
