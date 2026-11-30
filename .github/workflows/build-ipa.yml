@@ -1,0 +1,70 @@
+name: Build IPA
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          print(next(d['udid'] for runtime, ds in devices.items() if 'iOS' in runtime for d in ds if d['name'].startswith('iPhone')))
+          ")
+          echo "Testing on simulator $UDID"
+          xcodebuild test \
+            -project HWFWMSheet.xcodeproj \
+            -scheme HWFWMSheet \
+            -destination "id=$UDID" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build unsigned IPA
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project HWFWMSheet.xcodeproj \
+            -scheme HWFWMSheet \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/HWFWMSheet.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          mkdir -p build/Payload
+          cp -R build/HWFWMSheet.xcarchive/Products/Applications/HWFWMSheet.app build/Payload/
+          cd build && zip -qry HWFWMSheet.ipa Payload
+          ls -lh HWFWMSheet.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HWFWMSheet-ipa
+          path: build/HWFWMSheet.ipa
+
+      - name: Publish "latest" release (main branch only)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest build/HWFWMSheet.ipa \
+            --title "Latest build" \
+            --notes "Built from ${GITHUB_SHA}" \
+            --target "${GITHUB_SHA}"
