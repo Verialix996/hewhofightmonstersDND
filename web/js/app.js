@@ -8,7 +8,8 @@ const modal = document.getElementById("modal");
 const HISTORY_LIMIT = 20;
 
 /** Per-session UI state (not saved, same as the iOS app). */
-const ui = { charId: null, tab: "sheet", useDC: false, dc: 10, history: new Map() };
+/** editing: the sheet's Edit mode. openInEdit: a just-created character to open in Edit mode. */
+const ui = { charId: null, tab: "sheet", useDC: false, dc: 10, history: new Map(), editing: false, openInEdit: null };
 /** What the modal is showing, or null. */
 let m = null;
 
@@ -190,7 +191,7 @@ function renderSheet() {
     <header class="bar">
       <div class="bar-side"><a href="#/" class="back">${I.back}<span>Characters</span></a></div>
       <h1 data-label="title">${esc(c.name || "Character")}</h1>
-      <div class="bar-side right"></div>
+      <div class="bar-side right"><button class="text-btn ${ui.editing ? "strong" : ""}" data-action="toggle-edit">${ui.editing ? "Done" : "Edit"}</button></div>
     </header>
     <nav class="segmented" role="tablist">${tabsHtml}</nav>
     <main>${ui.tab === "sheet" ? sheetTab(c) : essenceTab(c, ui.tab)}</main>`;
@@ -209,9 +210,14 @@ function dcSection() {
 function sheetTab(c) {
   const character = section(
     "Character",
-    `<label class="row field"><span>Name</span><input data-bind="name" value="${esc(c.name)}" placeholder="Name" autocomplete="off"></label>
+    ui.editing
+      ? `<label class="row field"><span>Name</span><input data-bind="name" value="${esc(c.name)}" placeholder="Name" autocomplete="off"></label>
      <label class="row field"><span>Rank</span><input data-bind="rank" value="${esc(c.rank)}" placeholder="e.g. Iron" autocomplete="off"></label>
      <label class="row field column"><span>Notes</span><textarea data-bind="notes" rows="2" placeholder="Notes">${esc(c.notes)}</textarea></label>`
+      : `<div class="row kv"><span>Name</span><span class="muted">${esc(c.name || "-")}</span></div>
+     <div class="row kv"><span>Rank</span><span class="muted">${esc(c.rank || "-")}</span></div>
+     ${c.notes ? `<div class="row prose">${esc(c.notes)}</div>` : ""}`,
+    ui.editing ? "" : "Tap Edit to change the name, rank, notes, stat dice and essences."
   );
 
   const health = section(
@@ -231,7 +237,9 @@ function sheetTab(c) {
     const dieOpts = R.DICE.map((d) => `<option value="${d}" ${d === s.die ? "selected" : ""}>d${d}</option>`).join("");
     return `<div class="row attr">
       <div class="attr-name"><strong>${R.short(a)}</strong><span class="muted small">${R.ATTRIBUTE_NAMES[a]}</span></div>
-      <select class="die-select" data-bind="stats.${a}.die" data-type="int" aria-label="${R.ATTRIBUTE_NAMES[a]} die">${dieOpts}</select>
+      ${ui.editing
+        ? `<select class="die-select" data-bind="stats.${a}.die" data-type="int" aria-label="${R.ATTRIBUTE_NAMES[a]} die">${dieOpts}</select>`
+        : `<span class="die-label">d${s.die}</span>`}
       <button class="icon-btn accent" data-action="roll-attr" data-attr="${a}" aria-label="Roll ${R.ATTRIBUTE_NAMES[a]}">${I.dice}</button>
     </div>`;
   }).join("");
@@ -277,8 +285,11 @@ function essenceTab(c, key) {
     dcSection() +
     section(
       `${esc(placeholder)} • HP ${c.hp}/${R.MAX_HP}`,
-      `<label class="row field"><input class="headline" data-bind="${base}.name" value="${esc(e.name)}" placeholder="${esc(placeholder)} name" autocomplete="off"></label>
-       ${statSelect({ root: "char", path: `${base}.linkedAttribute`, character: c, label: "Linked stat" })}
+      `${ui.editing
+        ? `<label class="row field"><input class="headline" data-bind="${base}.name" value="${esc(e.name)}" placeholder="${esc(placeholder)} name" autocomplete="off"></label>
+       ${statSelect({ root: "char", path: `${base}.linkedAttribute`, character: c, label: "Linked stat" })}`
+        : `<div class="row"><strong class="${e.name ? "" : "muted"}">${esc(e.name || `${placeholder} (no name)`)}</strong></div>
+       <div class="row kv"><span>Linked stat</span><span class="muted">${esc(R.statSummary(c, e.linkedAttribute))}</span></div>`}
        <button class="row action" data-action="roll-essence" data-ess="${key}">${I.dice}<span>Roll check (${esc(R.statSummary(c, e.linkedAttribute))})</span></button>
        ${abilities}`
     )
@@ -527,6 +538,7 @@ const actions = {
   "open-add": () => openModal({ kind: "add" }),
   "add-new": () => {
     const c = store.add();
+    ui.openInEdit = c.id;
     closeModal();
     location.hash = `#/c/${encodeURIComponent(c.id)}`;
   },
@@ -541,6 +553,12 @@ const actions = {
     closeModal();
   },
   "close-modal": closeModal,
+
+  "toggle-edit": () => {
+    ui.editing = !ui.editing;
+    if (!ui.editing) store.save();
+    render();
+  },
 
   tab: (el) => {
     ui.tab = el.dataset.tab;
@@ -727,6 +745,8 @@ function route() {
   if (id !== ui.charId) {
     ui.charId = id;
     ui.tab = "sheet";
+    ui.editing = id != null && id === ui.openInEdit;
+    ui.openInEdit = null;
     window.scrollTo(0, 0);
   }
   render();

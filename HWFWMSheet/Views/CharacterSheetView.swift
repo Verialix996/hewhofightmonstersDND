@@ -11,6 +11,8 @@ struct CharacterSheetView: View {
     @State private var showDamage = false
     @State private var showRecovery = false
     @State private var tab: SheetTab = .sheet
+    /// Name, rank, notes, stat dice and essences are read-only until Edit is tapped.
+    @State private var isEditing = false
 
     private static let historyLimit = 20
 
@@ -43,6 +45,14 @@ struct CharacterSheetView: View {
         }
         .navigationTitle(character.name.isEmpty ? "Character" : character.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button(isEditing ? "Done" : "Edit") {
+                    withAnimation { isEditing.toggle() }
+                }
+                .fontWeight(isEditing ? .semibold : .regular)
+            }
+        }
         .sheet(item: $shownResult) { result in
             RollResultView(result: result, ownerID: character.id)
                 .environmentObject(store)
@@ -57,11 +67,25 @@ struct CharacterSheetView: View {
 
     private var sheetTab: some View {
         Form {
-            Section("Character") {
-                TextField("Name", text: $character.name)
-                TextField("Rank (e.g. Iron)", text: $character.rank)
-                TextField("Notes", text: $character.notes, axis: .vertical)
-                    .lineLimit(2...6)
+            Section {
+                if isEditing {
+                    TextField("Name", text: $character.name)
+                    TextField("Rank (e.g. Iron)", text: $character.rank)
+                    TextField("Notes", text: $character.notes, axis: .vertical)
+                        .lineLimit(2...6)
+                } else {
+                    LabeledContent("Name", value: character.name.isEmpty ? "-" : character.name)
+                    LabeledContent("Rank", value: character.rank.isEmpty ? "-" : character.rank)
+                    if !character.notes.isEmpty {
+                        Text(character.notes).textSelection(.enabled)
+                    }
+                }
+            } header: {
+                Text("Character")
+            } footer: {
+                if !isEditing {
+                    Text("Tap Edit to change the name, rank, notes, stat dice and essences.")
+                }
             }
 
             healthSection
@@ -69,7 +93,7 @@ struct CharacterSheetView: View {
             dcSection
 
             Section("Attributes") {
-                AttributesGridView(character: $character) { attribute in
+                AttributesGridView(character: $character, isEditing: isEditing) { attribute in
                     present(RollEngine.check(label: "\(attribute.fullName) check",
                                              attribute: attribute,
                                              stat: character.stat(attribute),
@@ -96,6 +120,7 @@ struct CharacterSheetView: View {
                     placeholder: "Essence \(index + 1)",
                     essence: $character.essences[index],
                     character: character,
+                    isEditing: isEditing,
                     onRollEssence: {
                         rollEssence(character.essences[index], fallback: "Essence \(index + 1)")
                     },
@@ -118,6 +143,7 @@ struct CharacterSheetView: View {
                     placeholder: "Confluence",
                     essence: $character.confluence,
                     character: character,
+                    isEditing: isEditing,
                     onRollEssence: { rollEssence(character.confluence, fallback: "Confluence") },
                     onRollAbility: { ability in rollAbility(ability, in: character.confluence) }
                 )

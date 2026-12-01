@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AttributesGridView: View {
     @Binding var character: PlayerCharacter
+    var isEditing = true
     let onRoll: (Attribute) -> Void
 
     var body: some View {
@@ -18,14 +19,20 @@ struct AttributesGridView: View {
                 }
                 .frame(width: 64, alignment: .leading)
 
-                Picker("Die", selection: stat.die) {
-                    ForEach(Die.allCases) { die in
-                        Text(die.label).tag(die)
+                if isEditing {
+                    Picker("Die", selection: stat.die) {
+                        ForEach(Die.allCases) { die in
+                            Text(die.label).tag(die)
+                        }
                     }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
+                } else {
+                    Text(stat.wrappedValue.die.label)
+                        .font(.body.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.tint)
                 }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize()
 
                 Spacer(minLength: 0)
 

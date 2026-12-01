@@ -195,6 +195,7 @@ select:disabled { opacity: 0.5; }
 .attr-name { display: flex; flex-direction: column; width: 82px; flex: none; line-height: 1.15; }
 .attr .die-select { margin-left: 0; flex: none; }
 .attr .icon-btn { margin-left: auto; }
+.die-label { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--accent); }
 @media (max-width: 380px) {
   .attr-name { width: 46px; }
   .attr-name .small { display: none; }

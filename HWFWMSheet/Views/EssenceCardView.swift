@@ -5,6 +5,7 @@ struct EssenceCardView: View {
     let placeholder: String
     @Binding var essence: Essence
     let character: PlayerCharacter
+    var isEditing = true
     let onRollEssence: () -> Void
     let onRollAbility: (Ability) -> Void
 
@@ -13,13 +14,20 @@ struct EssenceCardView: View {
     @State private var pendingRoll: Ability?
 
     var body: some View {
-        TextField("\(placeholder) name", text: $essence.name)
-            .font(.headline)
+        if isEditing {
+            TextField("\(placeholder) name", text: $essence.name)
+                .font(.headline)
 
-        Picker("Linked stat", selection: $essence.linkedAttribute) {
-            ForEach(Attribute.allCases) { attribute in
-                Text(character.statSummary(attribute)).tag(attribute)
+            Picker("Linked stat", selection: $essence.linkedAttribute) {
+                ForEach(Attribute.allCases) { attribute in
+                    Text(character.statSummary(attribute)).tag(attribute)
+                }
             }
+        } else {
+            Text(essence.name.isEmpty ? "\(placeholder) (no name)" : essence.name)
+                .font(.headline)
+                .foregroundStyle(essence.name.isEmpty ? .secondary : .primary)
+            LabeledContent("Linked stat", value: character.statSummary(essence.linkedAttribute))
         }
 
         Button(action: onRollEssence) {

@@ -20,6 +20,7 @@ It comes in two versions with the same rules:
   - **Damage check:** failing costs 1 HP for regular damage, or 2 HP for ability damage.
   - **In combat:** only abilities marked *Heals* can restore HP. You can heal any character.
   - **Out of combat:** a **recovery check** gives +1 HP per pass against the GM's DC. You keep rolling until you fail or reach full HP.
+- **Edit mode:** a character sheet opens read-only. Tap **Edit** (top right) to change the name, rank, notes, stat dice and essences, then **Done**. Rolling and HP work in both modes.
 - **Saving and characters:** multiple characters, saved automatically on the phone.
 
 ## Web version
