@@ -256,3 +256,18 @@ test("roll breakdown text", () => {
   assert.equal(R.rollBreakdown(R.check("x", "power", st, 6, scripted([8, 2]))), "PWR d8: (8 + 2) exploded! +1 = 11 vs DC 6");
   assert.equal(R.rollBreakdown(R.check("x", "power", st, 5)), "PWR d8: avg 4.5 +1 meets DC 5 - automatic pass");
 });
+
+test("an old save of Tim E. Less gets the new stats", () => {
+  const old = timELess();
+  old.stats = { str: { die: 8, score: 13 }, dex: { die: 12, score: 17 } };
+  old.essences.forEach((e) => { e.linkedAttribute = "dex"; });
+  old.confluence.linkedAttribute = "int";
+  old.hp = 2;
+  const storage = new MemoryStorage();
+  storage.setItem("hwfwm.characters.v1", JSON.stringify([old]));
+  const tim = new Store(storage).characters[0];
+  assert.deepEqual(tim.stats, timELess().stats);
+  assert.deepEqual(tim.essences.map((e) => e.linkedAttribute), ["power", "speed", "recovery"]);
+  assert.equal(tim.confluence.linkedAttribute, "spirit");
+  assert.equal(tim.hp, 2); // everything else is kept
+});

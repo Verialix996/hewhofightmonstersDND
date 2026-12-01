@@ -1,10 +1,24 @@
 // Saves characters in the browser's localStorage. Nothing leaves the device.
 // The JSON shape matches the iOS app's characters.json, so files can move between them.
-import { normalizeCharacter, newCharacter } from "./rules.js";
+import { normalizeCharacter, newCharacter, ATTRIBUTES } from "./rules.js";
 import { EXAMPLES } from "./examples.js";
 
 const KEY = "hwfwm.characters.v1";
 const BACKUP_KEY = "hwfwm.characters.backup";
+
+/** Normalizes, and gives an old save of a built-in example (e.g. Tim E. Less) its new stats. */
+export function migrateCharacter(raw) {
+  const c = normalizeCharacter(raw);
+  const isLegacy = Object.keys(raw?.stats ?? {}).some((k) => !ATTRIBUTES.includes(k));
+  const example = isLegacy && EXAMPLES.find((e) => e.name === c.name);
+  if (example) {
+    const fresh = example.make();
+    c.stats = fresh.stats;
+    c.essences.forEach((e, i) => { e.linkedAttribute = fresh.essences[i].linkedAttribute; });
+    c.confluence.linkedAttribute = fresh.confluence.linkedAttribute;
+  }
+  return c;
+}
 
 export class Store {
   constructor(storage = globalThis.localStorage) {
@@ -26,7 +40,7 @@ export class Store {
     try {
       const data = JSON.parse(raw);
       if (!Array.isArray(data)) throw new Error("not an array");
-      this.characters = data.map(normalizeCharacter);
+      this.characters = data.map(migrateCharacter);
     } catch (err) {
       // Keep the unreadable data so a later save can't silently destroy it.
       this.storage.setItem(BACKUP_KEY, raw);
@@ -77,7 +91,7 @@ export class Store {
     let data = JSON.parse(text);
     if (!Array.isArray(data)) data = [data];
     const existing = new Set(this.characters.map((c) => c.id));
-    const added = data.map(normalizeCharacter).map((c) => {
+    const added = data.map(migrateCharacter).map((c) => {
       // Importing the same file twice gives copies instead of clashing ids.
       if (existing.has(c.id)) c.id = newCharacter().id;
       existing.add(c.id);

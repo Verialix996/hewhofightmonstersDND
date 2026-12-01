@@ -55,6 +55,22 @@ final class PersistenceTests: XCTestCase {
         XCTAssertTrue(CharacterStore(fileURL: url).characters.isEmpty)
     }
 
+    func testOldSaveOfTimGetsNewStats() throws {
+        var old = ExampleCharacters.timELess()
+        old.hp = 2
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(old)) as! [String: Any]
+        json["stats"] = ["str": ["die": 8, "score": 13], "dex": ["die": 12, "score": 17]]
+        var confluence = json["confluence"] as! [String: Any]
+        confluence["linkedAttribute"] = "int"
+        json["confluence"] = confluence
+
+        let tim = try JSONDecoder().decode(PlayerCharacter.self,
+                                           from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(tim.stats, ExampleCharacters.timELess().stats)
+        XCTAssertEqual(tim.confluence.linkedAttribute, .spirit)
+        XCTAssertEqual(tim.hp, 2)
+    }
+
     func testTimELessMatchesSheet() {
         let tim = ExampleCharacters.timELess()
         XCTAssertEqual(tim.rank, "Diamond")

@@ -89,5 +89,20 @@ extension PlayerCharacter {
         inCombat = try c.decode(Bool.self, forKey: .inCombat)
         essences = try c.decode([Essence].self, forKey: .essences)
         confluence = try c.decode(Essence.self, forKey: .confluence)
+
+        // An old save of a built-in example (e.g. Tim E. Less): take its new stats and links.
+        let isLegacy = rawStats.keys.contains { Attribute(rawValue: $0) == nil }
+        if isLegacy, let example = ExampleCharacters.all.first(where: { $0.name == name }) {
+            adoptStats(from: example)
+        }
+    }
+
+    /// Copies stats and each essence's linked attribute from another character.
+    mutating func adoptStats(from other: PlayerCharacter) {
+        stats = other.stats
+        for i in essences.indices where i < other.essences.count {
+            essences[i].linkedAttribute = other.essences[i].linkedAttribute
+        }
+        confluence.linkedAttribute = other.confluence.linkedAttribute
     }
 }
