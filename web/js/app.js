@@ -8,8 +8,8 @@ const modal = document.getElementById("modal");
 const HISTORY_LIMIT = 20;
 
 /** Per-session UI state (not saved, same as the iOS app). */
-/** editing: the sheet's Edit mode. openInEdit: a just-created character to open in Edit mode. */
-const ui = { charId: null, tab: "sheet", useDC: false, dc: 10, history: new Map(), editing: false, openInEdit: null };
+/** editing: the sheet's Edit mode. A sheet always opens view-only. */
+const ui = { charId: null, tab: "sheet", useDC: false, dc: 10, history: new Map(), editing: false };
 /** What the modal is showing, or null. */
 let m = null;
 
@@ -538,7 +538,6 @@ const actions = {
   "open-add": () => openModal({ kind: "add" }),
   "add-new": () => {
     const c = store.add();
-    ui.openInEdit = c.id;
     closeModal();
     location.hash = `#/c/${encodeURIComponent(c.id)}`;
   },
@@ -745,8 +744,7 @@ function route() {
   if (id !== ui.charId) {
     ui.charId = id;
     ui.tab = "sheet";
-    ui.editing = id != null && id === ui.openInEdit;
-    ui.openInEdit = null;
+    ui.editing = false;
     window.scrollTo(0, 0);
   }
   render();
