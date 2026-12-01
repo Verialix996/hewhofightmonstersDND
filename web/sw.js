@@ -1,5 +1,5 @@
 // Offline support. Bump VERSION if you add or rename files, so old caches are cleaned up.
-const VERSION = "hwfwm-v1";
+const VERSION = "hwfwm-v2";
 const FILES = [
   "./",
   "./index.html",
@@ -28,12 +28,13 @@ self.addEventListener("activate", (event) => {
 });
 
 // Network first, so you always get the latest version when online; the cache is the offline fallback.
+// "no-cache" makes the browser check with the server instead of reusing its own HTTP cache (GitHub Pages allows 10 min).
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
   event.respondWith(
     caches.open(VERSION).then((cache) =>
-      fetch(request)
+      fetch(request, { cache: "no-cache" })
         .then((res) => {
           if (res.ok) cache.put(request, res.clone());
           return res;

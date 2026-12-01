@@ -780,6 +780,17 @@ route();
 
 // Ask the browser not to evict our data, and work offline.
 navigator.storage?.persist?.().catch(() => {});
+const hadController = !!navigator.serviceWorker?.controller;
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  navigator.serviceWorker.register("./sw.js").catch((err) => console.warn("Service worker:", err));
+  navigator.serviceWorker
+    .register("./sw.js", { updateViaCache: "none" })
+    .then((reg) => reg.update())
+    .catch((err) => console.warn("Service worker:", err));
+  // When a new version takes over, reload once so the page isn't left running old code.
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (reloaded || !hadController) return;
+    reloaded = true;
+    location.reload();
+  });
 }
