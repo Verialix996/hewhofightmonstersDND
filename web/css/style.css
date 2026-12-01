@@ -125,6 +125,8 @@ main { padding: 4px 16px 0; }
 }
 .field.column > span { width: auto; font-size: 13px; }
 .field textarea { resize: none; overflow: hidden; line-height: 1.4; }
+/* In a vertical row, flex: 1 would squash the box to its 2-row minimum; let it take its auto-grown height. */
+.field.column textarea { flex: none; }
 input.headline { font-weight: 600; }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.7; }
 
