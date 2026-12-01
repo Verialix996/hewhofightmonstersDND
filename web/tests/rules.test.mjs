@@ -100,12 +100,12 @@ test("store saves and reloads", () => {
   assert.deepEqual(reloaded.characters.map((c) => c.name), ["Farrah"]);
 });
 
-test("first launch seeds example, but not after deleting it", () => {
+test("first launch starts empty; existing saves keep their characters", () => {
   const storage = new MemoryStorage();
-  const store = new Store(storage);
-  assert.deepEqual(store.characters.map((c) => c.name), ["Tim E. Less"]);
-  store.remove(store.characters[0].id);
   assert.equal(new Store(storage).characters.length, 0);
+  const saved = new MemoryStorage();
+  saved.setItem("hwfwm.characters.v1", JSON.stringify([timELess()]));
+  assert.deepEqual(new Store(saved).characters.map((c) => c.name), ["Tim E. Less"]);
 });
 
 test("unreadable data is backed up, not overwritten", () => {
@@ -118,6 +118,7 @@ test("unreadable data is backed up, not overwritten", () => {
 
 test("export/import round trip gives copies with new ids", () => {
   const store = new Store(new MemoryStorage());
+  store.add(timELess());
   const json = store.exportJSON();
   assert.equal(store.importJSON(json), 1);
   assert.equal(store.characters.length, 2);

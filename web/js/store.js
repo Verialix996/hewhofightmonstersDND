@@ -32,9 +32,9 @@ export class Store {
   load() {
     const raw = this.storage.getItem(KEY);
     if (raw == null) {
-      // First launch: start with the example characters.
-      this.characters = EXAMPLES.map((e) => e.make());
-      this.save();
+      // First launch: start empty so each player creates their own character.
+      // Examples can still be added from the + menu.
+      this.characters = [];
       return;
     }
     try {
