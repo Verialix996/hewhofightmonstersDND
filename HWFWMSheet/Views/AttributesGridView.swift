@@ -29,13 +29,6 @@ struct AttributesGridView: View {
 
                 Spacer(minLength: 0)
 
-                Stepper(value: stat.score, in: 1...30) {
-                    Text("\(stat.wrappedValue.score)").monospacedDigit()
-                        + Text(" \(stat.wrappedValue.modifier.signedString)")
-                        .foregroundColor(.secondary)
-                }
-                .fixedSize()
-
                 Button {
                     onRoll(attribute)
                 } label: {

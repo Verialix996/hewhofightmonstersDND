@@ -11,17 +11,9 @@ enum Die: Int, Codable, CaseIterable, Identifiable {
     var average: Double { Double(rawValue + 1) / 2 }
 }
 
-/// One attribute: the die it rolls plus a score that produces the modifier.
+/// One attribute: just the die it rolls. No score or modifier is added.
 struct Stat: Codable, Equatable {
     var die: Die = .d8
-    var score: Int = 10
-
-    var modifier: Int { Stat.modifier(for: score) }
-
-    /// Standard D&D modifier: floor((score - 10) / 2).
-    static func modifier(for score: Int) -> Int {
-        Int((Double(score - 10) / 2).rounded(.down))
-    }
 }
 
 /// A plain dice expression such as "2d6+1", "d20" or "1d8-1".

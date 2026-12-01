@@ -7,17 +7,15 @@ It comes in two versions with the same rules:
 - **iOS app** (`HWFWMSheet/`): a native SwiftUI app, installed with SideStore.
 
 ## Features
-- **4 attributes**: Power (PWR), Speed (SPD), Spirit (SPI) and Recovery (REC). Each one has:
-  - a die you pick (d8, d10, d12 or d20)
-  - a score, which gives the D&D modifier `floor((score - 10) / 2)`
+- **4 attributes**: Power (PWR), Speed (SPD), Spirit (SPI) and Recovery (REC). Each one is just a die you pick (d8, d10, d12 or d20). There are no scores or modifiers.
 - **3 essences + 1 confluence.** Each is linked to one attribute and has **5 editable abilities**. An ability has:
   - a name and a description
   - optional effect dice (e.g. `2d6+1`)
   - a **Heals** flag
 - **Rolling:**
   - Exploding dice: a max roll is rolled again and added.
-  - Every roll adds the linked attribute's modifier.
-  - You can roll against a DC. If the die's average plus the modifier meets the DC, it's an **automatic pass**.
+  - Ability and essence rolls use the linked attribute's die.
+  - You can roll against a DC. If the die's average meets the DC, it's an **automatic pass**.
 - **5 HP:**
   - **Damage check:** failing costs 1 HP for regular damage, or 2 HP for ability damage.
   - **In combat:** only abilities marked *Heals* can restore HP. You can heal any character.

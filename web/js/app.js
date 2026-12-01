@@ -202,7 +202,7 @@ function dcSection() {
     "Rolls",
     toggle({ root: "ui", path: "useDC", label: "Roll against a DC" }) +
       (ui.useDC ? stepper({ root: "ui", path: "dc", min: 1, max: 99, label: "DC" }) : ""),
-    "A max roll explodes: roll again and add. If the die's average plus the modifier meets the DC, it's an automatic pass."
+    "A max roll explodes: roll again and add. If the die's average meets the DC, it's an automatic pass."
   );
 }
 
@@ -232,13 +232,6 @@ function sheetTab(c) {
     return `<div class="row attr">
       <div class="attr-name"><strong>${R.short(a)}</strong><span class="muted small">${R.ATTRIBUTE_NAMES[a]}</span></div>
       <select class="die-select" data-bind="stats.${a}.die" data-type="int" aria-label="${R.ATTRIBUTE_NAMES[a]} die">${dieOpts}</select>
-      <div class="attr-score">
-        <span class="score">${s.score}</span><span class="muted mod">${R.signed(R.modifierFor(s.score))}</span>
-        <div class="stepper">
-          <button type="button" data-action="step" data-root="char" data-path="stats.${a}.score" data-delta="-1" data-min="1" data-max="30" aria-label="Decrease ${R.ATTRIBUTE_NAMES[a]}" ${s.score <= 1 ? "disabled" : ""}>−</button>
-          <button type="button" data-action="step" data-root="char" data-path="stats.${a}.score" data-delta="1" data-min="1" data-max="30" aria-label="Increase ${R.ATTRIBUTE_NAMES[a]}" ${s.score >= 30 ? "disabled" : ""}>+</button>
-        </div>
-      </div>
       <button class="icon-btn accent" data-action="roll-attr" data-attr="${a}" aria-label="Roll ${R.ATTRIBUTE_NAMES[a]}">${I.dice}</button>
     </div>`;
   }).join("");
@@ -400,9 +393,8 @@ function abilityBody(c, s) {
 
   const parsed = R.parseDetails(a.details);
   const st = R.stat(c, e.linkedAttribute);
-  const mod = R.modifierFor(st.score);
   const effect = R.parseDice(a.dice);
-  let explain = `Rolls the ${R.short(e.linkedAttribute)} die (d${st.die}) and adds the ${R.short(e.linkedAttribute)} modifier (${R.signed(mod)}). A max roll explodes: roll again and add.`;
+  let explain = `Rolls the ${R.short(e.linkedAttribute)} die (d${st.die}). A max roll explodes: roll again and add.`;
   if (effect) explain += ` The effect dice (${R.diceToString(effect)}) are rolled alongside and don't explode.`;
   if (a.isHeal) explain += " As a heal, the result can restore HP to any character, even in combat.";
 
@@ -420,7 +412,7 @@ function abilityBody(c, s) {
     body += section("Description", `<div class="row muted">No description yet. Tap Edit to add one.</div>`);
   body += section(
     "How it rolls",
-    `<div class="row kv"><span>Check</span><span class="muted">${R.ATTRIBUTE_NAMES[e.linkedAttribute]} d${st.die} ${R.signed(mod)}</span></div>
+    `<div class="row kv"><span>Check</span><span class="muted">${R.ATTRIBUTE_NAMES[e.linkedAttribute]} d${st.die}</span></div>
      <div class="row kv"><span>Effect dice</span><span class="muted">${effect ? R.diceToString(effect) : "None"}</span></div>
      ${a.isHeal ? `<div class="row kv"><span>Heals</span><span class="muted">Yes</span></div>` : ""}
      <button class="row action" data-action="roll-ability" data-ess="${s.essKey}" data-index="${s.index}">${I.dice}<span>Roll ${esc(a.name || "ability")}</span></button>`,

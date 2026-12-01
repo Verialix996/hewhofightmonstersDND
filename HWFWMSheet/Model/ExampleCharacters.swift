@@ -33,8 +33,7 @@ enum ExampleCharacters {
         • Campaign constraints: one shared action across manifestations; no unrestricted bonus turns. Up to two \
         failures per applicable attack resolution, one failure per healing activation, death at five failures unless \
         prevented before resolution, and no resurrection. Opposing rolls apply to contested effects.
-        • Dice: essence dice are Gun d12, Time d10, Split d8, Paradox d20. Adding the Power/Speed/Recovery/Spirit modifiers \
-        (+3/+2/+3/+3) to essence dice is pending DM confirmation. Human racial bonuses are not applied.
+        • Dice: essence dice are Gun d12, Time d10, Split d8, Paradox d20. Rolls use only the stat die; no modifiers are added. Human racial bonuses are not applied.
         • Shared limits (proposed): four bodies, six autonomous weapons globally, one temporal anchor, eight \
         projectile fragments per attack projectile, one major spatial contradiction at a time. All bodies share \
         essence, actions, failures and use limits. Sustained abilities consume essence; costs, duration and range \
@@ -52,10 +51,10 @@ enum ExampleCharacters {
         """
 
         c.stats = [
-            .power: Stat(die: .d12, score: 17),    // Gun
-            .speed: Stat(die: .d10, score: 15),    // Time
-            .spirit: Stat(die: .d20, score: 17),   // Paradox
-            .recovery: Stat(die: .d8, score: 17),  // Split
+            .power: Stat(die: .d12),    // Gun
+            .speed: Stat(die: .d10),    // Time
+            .spirit: Stat(die: .d20),   // Paradox
+            .recovery: Stat(die: .d8),  // Split
         ]
 
         c.essences = [

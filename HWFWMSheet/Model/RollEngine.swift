@@ -15,7 +15,6 @@ struct RollResult: Identifiable, Equatable {
     var die: Die
     /// Every roll of the exploding die, e.g. [8, 8, 3]. Empty on an automatic pass.
     var chain: [Int]
-    var modifier: Int
     var dc: Int?
     var outcome: RollOutcome
     var extraDice: String? = nil
@@ -25,8 +24,7 @@ struct RollResult: Identifiable, Equatable {
     var note: String? = nil
     var date = Date()
 
-    var dieTotal: Int { chain.reduce(0, +) }
-    var total: Int { dieTotal + modifier }
+    var total: Int { chain.reduce(0, +) }
     var exploded: Bool { chain.count > 1 }
     var isSuccess: Bool { outcome == .pass || outcome == .autoPass }
 }
@@ -48,12 +46,12 @@ enum RollEngine {
         return chain
     }
 
-    /// If the die's average plus the modifier meets the DC, the check passes without rolling.
+    /// If the die's average meets the DC, the check passes without rolling.
     static func isAutoPass(stat: Stat, dc: Int) -> Bool {
-        stat.die.average + Double(stat.modifier) >= Double(dc)
+        stat.die.average >= Double(dc)
     }
 
-    /// A stat check: exploding stat die + stat modifier, optionally against a DC.
+    /// A stat check: the exploding stat die, optionally against a DC.
     static func check(
         label: String,
         attribute: Attribute,
@@ -63,10 +61,10 @@ enum RollEngine {
     ) -> RollResult {
         if let dc, isAutoPass(stat: stat, dc: dc) {
             return RollResult(label: label, attribute: attribute, die: stat.die, chain: [],
-                              modifier: stat.modifier, dc: dc, outcome: .autoPass)
+                              dc: dc, outcome: .autoPass)
         }
         let chain = explode(sides: stat.die.sides, roll: roll)
-        let total = chain.reduce(0, +) + stat.modifier
+        let total = chain.reduce(0, +)
         let outcome: RollOutcome
         if let dc {
             outcome = total >= dc ? .pass : .fail
@@ -74,7 +72,7 @@ enum RollEngine {
             outcome = .noDC
         }
         return RollResult(label: label, attribute: attribute, die: stat.die, chain: chain,
-                          modifier: stat.modifier, dc: dc, outcome: outcome)
+                          dc: dc, outcome: outcome)
     }
 
     /// Rolls a plain (non-exploding) dice expression.

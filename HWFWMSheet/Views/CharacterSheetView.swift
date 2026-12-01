@@ -136,7 +136,7 @@ struct CharacterSheetView: View {
         } header: {
             Text("Rolls")
         } footer: {
-            Text("A max roll explodes: roll again and add. If the die's average plus the modifier meets the DC, it's an automatic pass.")
+            Text("A max roll explodes: roll again and add. If the die's average meets the DC, it's an automatic pass.")
         }
     }
 

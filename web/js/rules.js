@@ -25,9 +25,6 @@ export const short = (a) => ATTRIBUTE_SHORT[a] ?? String(a).toUpperCase();
 export const signed = (n) => (n >= 0 ? `+${n}` : `${n}`);
 export const dieAverage = (sides) => (sides + 1) / 2;
 
-/** Standard D&D modifier: floor((score - 10) / 2). */
-export const modifierFor = (score) => Math.floor((score - 10) / 2);
-
 // ---------- model factories ----------
 
 export const newAbility = (o = {}) => ({ id: uuid(), name: "", details: "", dice: "", isHeal: false, ...o });
@@ -45,7 +42,7 @@ export const newCharacter = (o = {}) => ({
   name: "New Character",
   rank: "Iron",
   notes: "",
-  stats: Object.fromEntries(ATTRIBUTES.map((a) => [a, { die: 8, score: 10 }])),
+  stats: Object.fromEntries(ATTRIBUTES.map((a) => [a, { die: 8 }])),
   hp: MAX_HP,
   inCombat: false,
   essences: Array.from({ length: ESSENCE_COUNT }, () => newEssence()),
@@ -62,10 +59,7 @@ export function normalizeCharacter(raw) {
   const stats = {};
   for (const a of ATTRIBUTES) {
     const s = c.stats?.[a] ?? {};
-    stats[a] = {
-      die: DICE.includes(s.die) ? s.die : 8,
-      score: Number.isFinite(s.score) ? Math.min(30, Math.max(1, Math.round(s.score))) : 10,
-    };
+    stats[a] = { die: DICE.includes(s.die) ? s.die : 8 };
   }
   c.stats = stats;
   c.hp = Number.isFinite(c.hp) ? Math.min(MAX_HP, Math.max(0, Math.round(c.hp))) : MAX_HP;
@@ -92,12 +86,11 @@ function normalizeEssence(raw) {
   return e;
 }
 
-export const stat = (character, attribute) => character.stats[attribute] ?? { die: 8, score: 10 };
-export const modifier = (character, attribute) => modifierFor(stat(character, attribute).score);
+export const stat = (character, attribute) => character.stats[attribute] ?? { die: 8 };
 
-/** e.g. "PWR d8 +2" */
+/** e.g. "PWR d8" */
 export const statSummary = (character, attribute) =>
-  `${short(attribute)} d${stat(character, attribute).die} ${signed(modifier(character, attribute))}`;
+  `${short(attribute)} d${stat(character, attribute).die}`;
 
 export function takeDamage(character, amount) {
   character.hp = Math.max(0, character.hp - amount);
@@ -146,16 +139,16 @@ export function explode(sides, roll = systemRoll) {
   return chain;
 }
 
-/** If the die's average plus the modifier meets the DC, the check passes without rolling. */
-export const isAutoPass = (st, dc) => dieAverage(st.die) + modifierFor(st.score) >= dc;
+/** If the die's average meets the DC, the check passes without rolling. */
+export const isAutoPass = (st, dc) => dieAverage(st.die) >= dc;
 
-export const rollTotal = (r) => r.chain.reduce((a, b) => a + b, 0) + r.modifier;
+export const rollTotal = (r) => r.chain.reduce((a, b) => a + b, 0);
 export const isSuccess = (r) => r.outcome === "pass" || r.outcome === "autoPass";
 
-/** A stat check: exploding stat die + stat modifier, optionally against a DC (null = none). */
+/** A stat check: the exploding stat die, optionally against a DC (null = none). */
 export function check(label, attribute, st, dc, roll = systemRoll) {
   const base = {
-    id: uuid(), label, attribute, die: st.die, modifier: modifierFor(st.score), dc,
+    id: uuid(), label, attribute, die: st.die, dc,
     chain: [], outcome: "noDC", extraDice: null, extraRolls: [], extraTotal: null,
     isHeal: false, note: null, date: Date.now(),
   };
@@ -245,14 +238,13 @@ export function shortEssenceName(essence, fallback) {
 /** Human-readable breakdown of a roll result. */
 export function rollBreakdown(r) {
   const base = `${short(r.attribute)} d${r.die}`;
-  const mod = signed(r.modifier);
   if (r.outcome === "autoPass" && r.dc != null) {
-    return `${base}: avg ${dieAverage(r.die)} ${mod} meets DC ${r.dc} - automatic pass`;
+    return `${base}: avg ${dieAverage(r.die)} meets DC ${r.dc} - automatic pass`;
   }
   const chainText = r.chain.join(" + ");
   let text = r.chain.length > 1
-    ? `${base}: (${chainText}) exploded! ${mod} = ${rollTotal(r)}`
-    : `${base}: ${chainText} ${mod} = ${rollTotal(r)}`;
+    ? `${base}: (${chainText}) exploded! = ${rollTotal(r)}`
+    : `${base}: ${chainText}`;
   if (r.dc != null) text += ` vs DC ${r.dc}`;
   return text;
 }

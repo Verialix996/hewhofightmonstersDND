@@ -194,9 +194,7 @@ select:disabled { opacity: 0.5; }
 .attr { gap: 8px; padding-right: 8px; }
 .attr-name { display: flex; flex-direction: column; width: 82px; flex: none; line-height: 1.15; }
 .attr .die-select { margin-left: 0; flex: none; }
-.attr-score { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-.score { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 20px; text-align: right; }
-.mod { font-variant-numeric: tabular-nums; min-width: 24px; font-size: 14px; }
+.attr .icon-btn { margin-left: auto; }
 @media (max-width: 380px) {
   .attr-name { width: 46px; }
   .attr-name .small { display: none; }

@@ -38,11 +38,9 @@ struct PlayerCharacter: Codable, Identifiable, Equatable {
 
     func stat(_ attribute: Attribute) -> Stat { stats[attribute] ?? Stat() }
 
-    func modifier(_ attribute: Attribute) -> Int { stat(attribute).modifier }
-
-    /// e.g. "PWR d8 +2"
+    /// e.g. "PWR d8"
     func statSummary(_ attribute: Attribute) -> String {
-        "\(attribute.shortName) \(stat(attribute).die.label) \(modifier(attribute).signedString)"
+        "\(attribute.shortName) \(stat(attribute).die.label)"
     }
 
     mutating func takeDamage(_ amount: Int) {

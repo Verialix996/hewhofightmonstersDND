@@ -14,7 +14,7 @@ final class PersistenceTests: XCTestCase {
     func testCodableRoundTrip() throws {
         var character = PlayerCharacter()
         character.name = "Jason"
-        character.stats[.spirit] = Stat(die: .d12, score: 18)
+        character.stats[.spirit] = Stat(die: .d12)
         character.essences[0].name = "Dark"
         character.essences[0].linkedAttribute = .speed
         character.essences[0].abilities[2] = Ability(name: "Cloak of Night", details: "Shadow form",
@@ -74,13 +74,12 @@ final class PersistenceTests: XCTestCase {
     func testTimELessMatchesSheet() {
         let tim = ExampleCharacters.timELess()
         XCTAssertEqual(tim.rank, "Diamond")
-        XCTAssertEqual(Attribute.allCases.map { tim.stat($0).score }, [17, 15, 17, 17])
+        XCTAssertEqual(Attribute.allCases.map { tim.stat($0).die }, [.d12, .d10, .d20, .d8])
         XCTAssertEqual(tim.essences.map(\.linkedAttribute), [.power, .speed, .recovery])
         XCTAssertEqual(tim.confluence.linkedAttribute, .spirit)
-        // Gun d12+3, Time d10+2, Split d8+3, Paradox d20+3
         XCTAssertEqual(tim.essences.map { tim.statSummary($0.linkedAttribute) },
-                       ["PWR d12 +3", "SPD d10 +2", "REC d8 +3"])
-        XCTAssertEqual(tim.statSummary(tim.confluence.linkedAttribute), "SPI d20 +3")
+                       ["PWR d12", "SPD d10", "REC d8"])
+        XCTAssertEqual(tim.statSummary(tim.confluence.linkedAttribute), "SPI d20")
         XCTAssertTrue((tim.essences + [tim.confluence]).allSatisfy { essence in
             essence.abilities.count == Essence.abilityCount && essence.abilities.allSatisfy { !$0.name.isEmpty }
         })

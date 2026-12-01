@@ -21,12 +21,6 @@ final class DiceTests: XCTestCase {
         XCTAssertEqual(DiceExpression(count: 1, sides: 20).description, "1d20")
     }
 
-    func testModifierTable() {
-        let expected: [Int: Int] = [1: -5, 8: -1, 9: -1, 10: 0, 11: 0, 12: 1, 18: 4, 20: 5]
-        for (score, mod) in expected {
-            XCTAssertEqual(Stat.modifier(for: score), mod, "score \(score)")
-        }
-    }
 
     func testDieAverage() {
         XCTAssertEqual(Die.allCases.map(\.sides), [8, 10, 12, 20])

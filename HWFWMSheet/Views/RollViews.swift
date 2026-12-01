@@ -78,7 +78,7 @@ struct RollResultView: View {
     }
 }
 
-/// Text breakdown of a roll: chain, modifier, DC, outcome, effect dice, note.
+/// Text breakdown of a roll: chain, DC, outcome, effect dice, note.
 struct RollSummaryView: View {
     let result: RollResult
     var compact = false
@@ -105,15 +105,14 @@ struct RollSummaryView: View {
 
     private var breakdown: String {
         let base = "\(result.attribute.shortName) \(result.die.label)"
-        let mod = result.modifier.signedString
         if result.outcome == .autoPass, let dc = result.dc {
             let avg = String(format: "%g", result.die.average)
-            return "\(base): avg \(avg) \(mod) meets DC \(dc) - automatic pass"
+            return "\(base): avg \(avg) meets DC \(dc) - automatic pass"
         }
         let chainText = result.chain.map(String.init).joined(separator: " + ")
         var text = result.exploded
-            ? "\(base): (\(chainText)) exploded! \(mod) = \(result.total)"
-            : "\(base): \(chainText) \(mod) = \(result.total)"
+            ? "\(base): (\(chainText)) exploded! = \(result.total)"
+            : "\(base): \(chainText)"
         if let dc = result.dc { text += " vs DC \(dc)" }
         return text
     }

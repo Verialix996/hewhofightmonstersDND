@@ -23,42 +23,42 @@ final class RollEngineTests: XCTestCase {
     // MARK: Checks and auto-pass
 
     func testAutoPassWhenAverageMeetsDC() {
-        let stat = Stat(die: .d8, score: 12) // avg 4.5 + 1 = 5.5
-        XCTAssertTrue(RollEngine.isAutoPass(stat: stat, dc: 5))
-        XCTAssertFalse(RollEngine.isAutoPass(stat: stat, dc: 6))
+        let stat = Stat(die: .d8) // avg 4.5
+        XCTAssertTrue(RollEngine.isAutoPass(stat: stat, dc: 4))
+        XCTAssertFalse(RollEngine.isAutoPass(stat: stat, dc: 5))
 
-        let result = RollEngine.check(label: "x", attribute: .power, stat: stat, dc: 5) { _ in
+        let result = RollEngine.check(label: "x", attribute: .power, stat: stat, dc: 4) { _ in
             XCTFail("auto-pass must not roll"); return 1
         }
         XCTAssertEqual(result.outcome, .autoPass)
         XCTAssertTrue(result.chain.isEmpty)
     }
 
-    func testCheckRollsAndAddsModifierWhenNotAutoPass() {
-        let stat = Stat(die: .d8, score: 12)
+    func testCheckRollsDieOnlyWhenNotAutoPass() {
+        let stat = Stat(die: .d8)
         let fail = RollEngine.check(label: "x", attribute: .power, stat: stat, dc: 6,
                                     roll: ScriptedRoller([3]).roll)
-        XCTAssertEqual(fail.total, 4)
+        XCTAssertEqual(fail.total, 3)
         XCTAssertEqual(fail.outcome, .fail)
 
         let pass = RollEngine.check(label: "x", attribute: .power, stat: stat, dc: 6,
                                     roll: ScriptedRoller([8, 2]).roll)
         XCTAssertEqual(pass.chain, [8, 2])
-        XCTAssertEqual(pass.total, 11)
+        XCTAssertEqual(pass.total, 10)
         XCTAssertTrue(pass.exploded)
         XCTAssertEqual(pass.outcome, .pass)
     }
 
     func testCheckWithoutDC() {
-        let result = RollEngine.check(label: "x", attribute: .speed, stat: Stat(die: .d8, score: 8),
+        let result = RollEngine.check(label: "x", attribute: .speed, stat: Stat(die: .d8),
                                       dc: nil, roll: ScriptedRoller([5]).roll)
-        XCTAssertEqual(result.total, 4)
+        XCTAssertEqual(result.total, 5)
         XCTAssertEqual(result.outcome, .noDC)
     }
 
     func testAbilityRollUsesLinkedStatAndExtraDice() {
         var character = PlayerCharacter()
-        character.stats[.spirit] = Stat(die: .d10, score: 16) // +3
+        character.stats[.spirit] = Stat(die: .d10)
         var essence = Essence()
         essence.linkedAttribute = .spirit
         let ability = Ability(name: "Mend", dice: "1d4+1", isHeal: true)
@@ -66,7 +66,7 @@ final class RollEngineTests: XCTestCase {
         let result = RollEngine.abilityRoll(ability, essence: essence, character: character,
                                             dc: nil, roll: ScriptedRoller([7, 3]).roll)
         XCTAssertEqual(result.attribute, .spirit)
-        XCTAssertEqual(result.total, 10)
+        XCTAssertEqual(result.total, 7)
         XCTAssertEqual(result.extraRolls, [3])
         XCTAssertEqual(result.extraTotal, 4)
         XCTAssertTrue(result.isHeal)
@@ -76,7 +76,7 @@ final class RollEngineTests: XCTestCase {
 
     func testFailedDamageCheckCostsOneOrTwoHP() {
         var character = PlayerCharacter()
-        character.stats[.recovery] = Stat(die: .d8, score: 10)
+        character.stats[.recovery] = Stat(die: .d8)
 
         _ = RollEngine.damageCheck(&character, attribute: .recovery, dc: 10, kind: .regular,
                                    roll: ScriptedRoller([2]).roll)
@@ -89,7 +89,7 @@ final class RollEngineTests: XCTestCase {
 
     func testPassedDamageCheckCostsNothing() {
         var character = PlayerCharacter()
-        character.stats[.recovery] = Stat(die: .d8, score: 10)
+        character.stats[.recovery] = Stat(die: .d8)
         let result = RollEngine.damageCheck(&character, attribute: .recovery, dc: 5, kind: .ability,
                                             roll: ScriptedRoller([5]).roll)
         XCTAssertEqual(result.outcome, .pass)
@@ -109,7 +109,7 @@ final class RollEngineTests: XCTestCase {
     func testRecoveryHealsOnePerPassUntilFull() {
         var character = PlayerCharacter()
         character.hp = 3
-        character.stats[.recovery] = Stat(die: .d8, score: 10)
+        character.stats[.recovery] = Stat(die: .d8)
 
         var last: RollResult?
         XCTAssertTrue(RollEngine.canKeepRecovering(character, after: last))

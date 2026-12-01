@@ -66,7 +66,7 @@ struct AbilityDetailView: View {
 
                 Section {
                     LabeledContent("Check",
-                                   value: "\(essence.linkedAttribute.fullName) \(stat.die.label) \(stat.modifier.signedString)")
+                                   value: "\(essence.linkedAttribute.fullName) \(stat.die.label)")
                     LabeledContent("Effect dice", value: effect?.description ?? "None")
                     if ability.isHeal {
                         LabeledContent("Heals", value: "Yes")
@@ -101,8 +101,7 @@ struct AbilityDetailView: View {
     }
 
     private var rollExplanation: String {
-        var text = "Rolls the \(essence.linkedAttribute.shortName) die (\(stat.die.label)) and adds the "
-            + "\(essence.linkedAttribute.shortName) modifier (\(stat.modifier.signedString)). "
+        var text = "Rolls the \(essence.linkedAttribute.shortName) die (\(stat.die.label)). "
             + "A max roll explodes: roll again and add."
         if let effect {
             text += " The effect dice (\(effect)) are rolled alongside and don't explode."
