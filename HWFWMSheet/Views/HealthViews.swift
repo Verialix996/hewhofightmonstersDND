@@ -26,7 +26,7 @@ struct DamageCheckView: View {
     let onResult: (RollResult) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var attribute: Attribute = .con
+    @State private var attribute: Attribute = .recovery
     @State private var dc = 10
     @State private var kind: DamageKind = .regular
     @State private var result: RollResult?
@@ -86,7 +86,7 @@ struct RecoveryView: View {
     let onResult: (RollResult) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @State private var attribute: Attribute = .con
+    @State private var attribute: Attribute = .recovery
     @State private var dc = 10
     @State private var results: [RollResult] = []
 

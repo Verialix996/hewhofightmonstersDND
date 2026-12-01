@@ -90,7 +90,7 @@ test("new character has fixed slots", () => {
   assert.equal(c.essences.length, 3);
   assert.ok(c.essences.every((e) => e.abilities.length === 5));
   assert.equal(c.confluence.abilities.length, 5);
-  assert.equal(Object.keys(c.stats).length, 6);
+  assert.equal(Object.keys(c.stats).length, 4);
   assert.equal(c.hp, 5);
 });
 
@@ -132,10 +132,10 @@ test("export/import round trip gives copies with new ids", () => {
 test("imports the iOS app's characters.json format", () => {
   const ios = JSON.stringify([{
     id: "6F1C3A0E-0000-4000-8000-000000000001", name: "Jason", rank: "Iron", notes: "", hp: 3, inCombat: false,
-    stats: { cha: { die: 12, score: 18 } },
-    essences: [{ id: "A", name: "Dark", linkedAttribute: "int",
+    stats: { spirit: { die: 12, score: 18 }, str: { die: 20, score: 30 } },
+    essences: [{ id: "A", name: "Dark", linkedAttribute: "speed",
       abilities: [{ id: "B", name: "Cloak of Night", details: "Shadow form", dice: "2d6", isHeal: false }] }],
-    confluence: { id: "C", name: "Doom", linkedAttribute: "str", abilities: [] },
+    confluence: { id: "C", name: "Doom", linkedAttribute: "str" /* legacy attribute */, abilities: [] },
   }]);
   const store = new Store(new MemoryStorage());
   store.characters = [];
@@ -143,8 +143,11 @@ test("imports the iOS app's characters.json format", () => {
   const c = store.characters[0];
   assert.equal(c.name, "Jason");
   assert.equal(c.hp, 3);
-  assert.deepEqual(c.stats.cha, { die: 12, score: 18 });
-  assert.deepEqual(c.stats.str, { die: 8, score: 10 }); // missing stats get defaults
+  assert.deepEqual(c.stats.spirit, { die: 12, score: 18 });
+  assert.deepEqual(c.stats.power, { die: 8, score: 10 }); // missing stats get defaults
+  assert.deepEqual(Object.keys(c.stats), R.ATTRIBUTES); // legacy D&D stats are dropped
+  assert.equal(c.essences[0].linkedAttribute, "speed");
+  assert.equal(c.confluence.linkedAttribute, "power"); // legacy linked attribute falls back
   assert.equal(c.essences.length, 3);
   assert.equal(c.essences[0].abilities[0].name, "Cloak of Night");
   assert.equal(c.essences[0].abilities.length, 5);
@@ -154,11 +157,11 @@ test("imports the iOS app's characters.json format", () => {
 test("Tim E. Less matches the sheet", () => {
   const tim = timELess();
   assert.equal(tim.rank, "Diamond");
-  assert.deepEqual(R.ATTRIBUTES.map((a) => tim.stats[a].score), [13, 17, 17, 17, 15, 15]);
-  assert.deepEqual(tim.essences.map((e) => e.linkedAttribute), ["dex", "wis", "con"]);
-  assert.equal(tim.confluence.linkedAttribute, "int");
-  assert.deepEqual(tim.essences.map((e) => R.statSummary(tim, e.linkedAttribute)), ["DEX d12 +3", "WIS d10 +2", "CON d8 +3"]);
-  assert.equal(R.statSummary(tim, tim.confluence.linkedAttribute), "INT d20 +3");
+  assert.deepEqual(R.ATTRIBUTES.map((a) => tim.stats[a].score), [17, 15, 17, 17]);
+  assert.deepEqual(tim.essences.map((e) => e.linkedAttribute), ["power", "speed", "recovery"]);
+  assert.equal(tim.confluence.linkedAttribute, "spirit");
+  assert.deepEqual(tim.essences.map((e) => R.statSummary(tim, e.linkedAttribute)), ["PWR d12 +3", "SPD d10 +2", "REC d8 +3"]);
+  assert.equal(R.statSummary(tim, tim.confluence.linkedAttribute), "SPI d20 +3");
   const all = [...tim.essences, tim.confluence].flatMap((e) => e.abilities);
   assert.ok(all.length === 20 && all.every((a) => a.name));
   assert.deepEqual(new Set(all.filter((a) => a.isHeal).map((a) => a.name)), new Set(["Temporal Rewind", "Divide the Wound"]));
@@ -178,31 +181,31 @@ test("auto pass when average meets DC", () => {
   const st = { die: 8, score: 12 }; // 4.5 + 1 = 5.5
   assert.ok(R.isAutoPass(st, 5));
   assert.ok(!R.isAutoPass(st, 6));
-  const r = R.check("x", "str", st, 5, () => assert.fail("auto-pass must not roll"));
+  const r = R.check("x", "power", st, 5, () => assert.fail("auto-pass must not roll"));
   assert.equal(r.outcome, "autoPass");
   assert.deepEqual(r.chain, []);
 });
 
 test("check rolls and adds modifier", () => {
   const st = { die: 8, score: 12 };
-  const fail = R.check("x", "str", st, 6, scripted([3]));
+  const fail = R.check("x", "power", st, 6, scripted([3]));
   assert.equal(R.rollTotal(fail), 4);
   assert.equal(fail.outcome, "fail");
-  const pass = R.check("x", "str", st, 6, scripted([8, 2]));
+  const pass = R.check("x", "power", st, 6, scripted([8, 2]));
   assert.deepEqual(pass.chain, [8, 2]);
   assert.equal(R.rollTotal(pass), 11);
   assert.equal(pass.outcome, "pass");
-  const noDC = R.check("x", "dex", { die: 8, score: 8 }, null, scripted([5]));
+  const noDC = R.check("x", "speed", { die: 8, score: 8 }, null, scripted([5]));
   assert.equal(R.rollTotal(noDC), 4);
   assert.equal(noDC.outcome, "noDC");
 });
 
 test("ability roll uses linked stat and extra dice", () => {
   const c = R.newCharacter();
-  c.stats.wis = { die: 10, score: 16 };
-  const e = R.newEssence({ linkedAttribute: "wis" });
+  c.stats.spirit = { die: 10, score: 16 };
+  const e = R.newEssence({ linkedAttribute: "spirit" });
   const r = R.abilityRoll(R.newAbility({ name: "Mend", dice: "1d4+1", isHeal: true }), e, c, null, scripted([7, 3]));
-  assert.equal(r.attribute, "wis");
+  assert.equal(r.attribute, "spirit");
   assert.equal(R.rollTotal(r), 10);
   assert.deepEqual(r.extraRolls, [3]);
   assert.equal(r.extraTotal, 4);
@@ -211,15 +214,15 @@ test("ability roll uses linked stat and extra dice", () => {
 
 test("damage check costs 1 or 2 HP, never below zero, nothing on pass", () => {
   const c = R.newCharacter();
-  R.damageCheck(c, "con", 10, "regular", scripted([2]));
+  R.damageCheck(c, "recovery", 10, "regular", scripted([2]));
   assert.equal(c.hp, 4);
-  R.damageCheck(c, "con", 10, "ability", scripted([2]));
+  R.damageCheck(c, "recovery", 10, "ability", scripted([2]));
   assert.equal(c.hp, 2);
-  const pass = R.damageCheck(c, "con", 5, "ability", scripted([5]));
+  const pass = R.damageCheck(c, "recovery", 5, "ability", scripted([5]));
   assert.equal(pass.outcome, "pass");
   assert.equal(c.hp, 2);
   c.hp = 1;
-  R.damageCheck(c, "con", 20, "ability", scripted([1]));
+  R.damageCheck(c, "recovery", 20, "ability", scripted([1]));
   assert.equal(c.hp, 0);
 });
 
@@ -227,15 +230,15 @@ test("recovery heals one per pass until full, stops on failure and in combat", (
   const c = R.newCharacter({ hp: 3 });
   let last = null;
   assert.ok(R.canKeepRecovering(c, last));
-  last = R.recoveryRoll(c, "con", 5, scripted([5]));
+  last = R.recoveryRoll(c, "recovery", 5, scripted([5]));
   assert.equal(c.hp, 4);
   assert.ok(R.canKeepRecovering(c, last));
-  last = R.recoveryRoll(c, "con", 5, scripted([5]));
+  last = R.recoveryRoll(c, "recovery", 5, scripted([5]));
   assert.equal(c.hp, 5);
   assert.ok(!R.canKeepRecovering(c, last));
 
   const d = R.newCharacter({ hp: 2 });
-  last = R.recoveryRoll(d, "con", 10, scripted([1]));
+  last = R.recoveryRoll(d, "recovery", 10, scripted([1]));
   assert.equal(d.hp, 2);
   assert.ok(!R.canKeepRecovering(d, last));
   d.inCombat = true;
@@ -250,6 +253,6 @@ test("heal is clamped to max", () => {
 
 test("roll breakdown text", () => {
   const st = { die: 8, score: 12 };
-  assert.equal(R.rollBreakdown(R.check("x", "str", st, 6, scripted([8, 2]))), "STR d8: (8 + 2) exploded! +1 = 11 vs DC 6");
-  assert.equal(R.rollBreakdown(R.check("x", "str", st, 5)), "STR d8: avg 4.5 +1 meets DC 5 - automatic pass");
+  assert.equal(R.rollBreakdown(R.check("x", "power", st, 6, scripted([8, 2]))), "PWR d8: (8 + 2) exploded! +1 = 11 vs DC 6");
+  assert.equal(R.rollBreakdown(R.check("x", "power", st, 5)), "PWR d8: avg 4.5 +1 meets DC 5 - automatic pass");
 });

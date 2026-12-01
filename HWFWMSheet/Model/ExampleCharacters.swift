@@ -33,7 +33,7 @@ enum ExampleCharacters {
         • Campaign constraints: one shared action across manifestations; no unrestricted bonus turns. Up to two \
         failures per applicable attack resolution, one failure per healing activation, death at five failures unless \
         prevented before resolution, and no resurrection. Opposing rolls apply to contested effects.
-        • Dice: essence dice are Gun d12, Time d10, Split d8, Paradox d20. Adding the attribute modifiers \
+        • Dice: essence dice are Gun d12, Time d10, Split d8, Paradox d20. Adding the Power/Speed/Recovery/Spirit modifiers \
         (+3/+2/+3/+3) to essence dice is pending DM confirmation. Human racial bonuses are not applied.
         • Shared limits (proposed): four bodies, six autonomous weapons globally, one temporal anchor, eight \
         projectile fragments per attack projectile, one major spatial contradiction at a time. All bodies share \
@@ -52,16 +52,14 @@ enum ExampleCharacters {
         """
 
         c.stats = [
-            .str: Stat(die: .d8, score: 13),
-            .dex: Stat(die: .d12, score: 17), // Gun
-            .con: Stat(die: .d8, score: 17),  // Split
-            .int: Stat(die: .d20, score: 17), // Paradox
-            .wis: Stat(die: .d10, score: 15), // Time
-            .cha: Stat(die: .d8, score: 15),
+            .power: Stat(die: .d12, score: 17),    // Gun
+            .speed: Stat(die: .d10, score: 15),    // Time
+            .spirit: Stat(die: .d20, score: 17),   // Paradox
+            .recovery: Stat(die: .d8, score: 17),  // Split
         ]
 
         c.essences = [
-            Essence(name: "Gun (Power)", linkedAttribute: .dex, abilities: [
+            Essence(name: "Gun (Power)", linkedAttribute: .power, abilities: [
                 ability("Soulbound Arsenal", "ACTIVE / CONJURATION",
                         "Manifest, dismiss, recall and transform soulbound magical firearms. Generate ammunition from essence energy; weapon forms provide situational advantages. All manifestations benefit from the other Gun abilities.",
                         "Use the normal action rules for manifestation and changes of form. Pistols, rifles, shotguns and heavy cannons do not provide extra actions or unrestricted damage."),
@@ -76,12 +74,12 @@ enum ExampleCharacters {
                         "Proposed +2 to Gun offensive rolls. Does not reveal hidden targets, guarantee hits or predict future events."),
                 ability("Cataclysm Round", "ACTIVE / AREA DAMAGE",
                         "Release a devastating explosion of magical destructive energy from a manifested firearm. Can damage barriers and constructs; adjust the blast area and use autonomous weapons as the point of origin.",
-                        "One action; Power/DEX contest. Up to two failures per applicable target resolution, subject to DM approval of area-damage rules. Each affected target can contest."),
+                        "One action; Power contest. Up to two failures per applicable target resolution, subject to DM approval of area-damage rules. Each affected target can contest."),
             ]),
-            Essence(name: "Time (Speed)", linkedAttribute: .wis, abilities: [
+            Essence(name: "Time (Speed)", linkedAttribute: .speed, abilities: [
                 ability("Temporal Anchor", "ACTIVE / REACTIVE RELOCATION",
                         "Record your current position in your personal timeline; later return to that position without traversing the intervening space. Retain memories, equipment and current physical condition.",
-                        "One active anchor shared by all bodies; setting it costs one action and returning consumes it. Speed/WIS contest against interference. No healing or resource restoration; range and return timing TBD."),
+                        "One active anchor shared by all bodies; setting it costs one action and returning consumes it. Speed contest against interference. No healing or resource restoration; range and return timing TBD."),
                 ability("Temporal Dominion", "SUSTAINED / DOMAIN",
                         "Establish a field of selective temporal influence: accelerate allies, slow enemies, affect objects and magical projectiles, exempt chosen entities and contest hostile time effects.",
                         "Proposed +2 to relevant allied Speed rolls and -2 to affected enemy Speed rolls after a successful contest. Ongoing essence cost; no extra actions or automatic freezing."),
@@ -96,33 +94,33 @@ enum ExampleCharacters {
                         "Accelerate personal time to increase movement, reaction speed, weapon handling and physical task execution. Complements the accelerated mind of Temporal Perception.",
                         "Proposed double movement and +2 to relevant movement and physical-reaction Speed rolls; ongoing essence cost. No extra actions, turns or automatic evasion."),
             ]),
-            Essence(name: "Split (Recovery)", linkedAttribute: .con, abilities: [
+            Essence(name: "Split (Recovery)", linkedAttribute: .recovery, abilities: [
                 ability("Separate Self", "ACTIVE / SUSTAINED DUPLICATION",
                         "Divide into physically real, identical bodies with no privileged original. Each can move, communicate, investigate, manifest weapons and access all 20 abilities. Memories and sensory information are shared; bodies can recombine.",
                         "Proposed four bodies total; one shared action per turn, essence pool, failure track and global weapon/anchor limits. One action to activate. Creating or dismissing bodies never heals or resets resources."),
                 ability("Divide the Wound", "ACTIVE / HEALING",
                         "Separate physical injuries from yourself or another living target. Restore healthy tissue and potentially address older wounds or damaged organs; can be delivered through any body.",
-                        "One action, Recovery/CON roll as appropriate; restore at most one failure. Persistent conceptual injuries may resist. No resurrection.",
+                        "One action, Recovery roll as appropriate; restore at most one failure. Persistent conceptual injuries may resist. No resurrection.",
                         heals: true),
                 ability("Shared Burden", "REACTIVE / DAMAGE REDISTRIBUTION",
                         "Redistribute incoming damage between willing entities, take part of an ally's injury, or spread localized harm among your own bodies.",
-                        "Proposed Recovery/CON contest to transfer one of two incoming failures to yourself. Total failures are conserved. Moving injury between your bodies cannot reduce their shared failure count."),
+                        "Proposed Recovery contest to transfer one of two incoming failures to yourself. Total failures are conserved. Moving injury between your bodies cannot reduce their shared failure count."),
                 ability("Split Projectile", "OFFENSIVE ENHANCEMENT / DIVISION",
                         "Divide a manifested magical projectile into independently directed fragments that preserve a share of its properties. Compatible with ordinary shots and Cataclysm Round.",
                         "Proposed up to eight fragments as part of one attack. Use Gun for ordinary attacks or Spirit for conceptual shots; Recovery if division is contested. Fragments share power, not full-strength extra attacks."),
                 ability("Discarded Self", "REACTIVE / EMERGENCY SURVIVAL",
                         "Before a fatal fifth failure resolves, attempt to separate the dying portion of your existence from the viable portion. An existing body can become the surviving manifestation; use without a duplicate is subject to approval.",
-                        "Proposed once per encounter, Recovery/CON opposing roll. Success prevents the fatal failure and leaves four failures; failure has normal fatal consequences. Cannot activate after death or restore prior failures."),
+                        "Proposed once per encounter, Recovery opposing roll. Success prevents the fatal failure and leaves four failures; failure has normal fatal consequences. Cannot activate after death or restore prior failures."),
             ]),
         ]
 
-        c.confluence = Essence(name: "Paradox (Spirit)", linkedAttribute: .int, abilities: [
+        c.confluence = Essence(name: "Paradox (Spirit)", linkedAttribute: .spirit, abilities: [
             ability("Alternate Outcome", "REACTIVE / PROBABILITY",
                     "Access an alternate viable possibility when an eligible roll fails, attempting to replace the unfavorable result before its consequences are final. May potentially assist an ally if approved.",
                     "Proposed reroll with the original attribute die; new result replaces old. Two activations per encounter, one attempt per event. No impossible outcomes, guaranteed success or reversal of death."),
             ability("Schrödinger's Bullet", "ACTIVE / CONCEPTUAL OFFENSE",
                     "A supernatural projectile exists in multiple unresolved states and trajectories until its interaction resolves. It can contest physical, magical, spiritual and intangible defenses and combine with the arsenal or Split Projectile.",
-                    "One action; Spirit/INT opposing roll; single target by default, up to two failures. Multiple trajectories are one attack, not guaranteed penetration or separate full damage rolls."),
+                    "One action; Spirit opposing roll; single target by default, up to two failures. Multiple trajectories are one attack, not guaranteed penetration or separate full damage rolls."),
             ability("Paradox Domain", "SUSTAINED / CONCEPTUAL DOMAIN",
                     "Establish a region where incompatible states can coexist, challenging space, probability, causality, identity and existence. Supports your selected conceptual abilities and can coexist with Temporal Dominion.",
                     "One action to establish; ongoing essence cost. Proposed +2 to relevant Paradox conceptual rolls. Hostile changes require appropriate activations and contests. Does not grant unselected abilities or unrestricted reality editing."),
@@ -131,7 +129,7 @@ enum ExampleCharacters {
                     "Proposed +2 to Spirit defensive rolls against conceptual or existential effects. Not immunity, immortality or an exception to the shared five-failure threshold."),
             ability("Impossible Geometry", "ACTIVE / SPATIAL MANIPULATION",
                     "Temporarily impose a spatial contradiction: fold distances, create a passage, challenge barriers, redirect magical effects or connect remote positions. A location can be both inside and outside a boundary.",
-                    "One action, Spirit/INT contest for unwilling targets or protected locations. One major contradiction maintained at a time. Range/duration TBD; no automatic bypass, permanent imprisonment or unrestricted interdimensional travel."),
+                    "One action, Spirit contest for unwilling targets or protected locations. One major contradiction maintained at a time. Range/duration TBD; no automatic bypass, permanent imprisonment or unrestricted interdimensional travel."),
         ])
 
         return c

@@ -7,7 +7,7 @@ It comes in two versions with the same rules:
 - **iOS app** (`HWFWMSheet/`): a native SwiftUI app, installed with SideStore.
 
 ## Features
-- **6 attributes** (STR, DEX, CON, INT, WIS, CHA). Each one has:
+- **4 attributes**: Power (PWR), Speed (SPD), Spirit (SPI) and Recovery (REC). Each one has:
   - a die you pick (d8, d10, d12 or d20)
   - a score, which gives the D&D modifier `floor((score - 10) / 2)`
 - **3 essences + 1 confluence.** Each is linked to one attribute and has **5 editable abilities**. An ability has:

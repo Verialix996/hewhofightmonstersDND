@@ -1,10 +1,8 @@
 // All game rules. Pure functions, no DOM. Mirrors HWFWMSheet/Model (Swift).
 
-export const ATTRIBUTES = ["str", "dex", "con", "int", "wis", "cha"];
-export const ATTRIBUTE_NAMES = {
-  str: "Strength", dex: "Dexterity", con: "Constitution",
-  int: "Intelligence", wis: "Wisdom", cha: "Charisma",
-};
+export const ATTRIBUTES = ["power", "speed", "spirit", "recovery"];
+export const ATTRIBUTE_NAMES = { power: "Power", speed: "Speed", spirit: "Spirit", recovery: "Recovery" };
+export const ATTRIBUTE_SHORT = { power: "PWR", speed: "SPD", spirit: "SPI", recovery: "REC" };
 export const DICE = [8, 10, 12, 20];
 export const MAX_HP = 5;
 export const ESSENCE_COUNT = 3;
@@ -23,7 +21,7 @@ export const uuid = () =>
     return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
   });
 
-export const short = (a) => a.toUpperCase();
+export const short = (a) => ATTRIBUTE_SHORT[a] ?? String(a).toUpperCase();
 export const signed = (n) => (n >= 0 ? `+${n}` : `${n}`);
 export const dieAverage = (sides) => (sides + 1) / 2;
 
@@ -37,7 +35,7 @@ export const newAbility = (o = {}) => ({ id: uuid(), name: "", details: "", dice
 export const newEssence = (o = {}) => ({
   id: uuid(),
   name: "",
-  linkedAttribute: "str",
+  linkedAttribute: "power",
   abilities: Array.from({ length: ABILITY_COUNT }, () => newAbility()),
   ...o,
 });
@@ -82,7 +80,7 @@ function normalizeEssence(raw) {
   const e = { ...newEssence(), ...(raw && typeof raw === "object" ? raw : {}) };
   e.id = typeof e.id === "string" && e.id ? e.id : uuid();
   e.name = typeof e.name === "string" ? e.name : "";
-  if (!ATTRIBUTES.includes(e.linkedAttribute)) e.linkedAttribute = "str";
+  if (!ATTRIBUTES.includes(e.linkedAttribute)) e.linkedAttribute = "power";
   const abilities = Array.isArray(e.abilities) ? e.abilities : [];
   e.abilities = Array.from({ length: ABILITY_COUNT }, (_, i) => {
     const a = { ...newAbility(), ...(abilities[i] && typeof abilities[i] === "object" ? abilities[i] : {}) };
@@ -97,7 +95,7 @@ function normalizeEssence(raw) {
 export const stat = (character, attribute) => character.stats[attribute] ?? { die: 8, score: 10 };
 export const modifier = (character, attribute) => modifierFor(stat(character, attribute).score);
 
-/** e.g. "STR d8 +2" */
+/** e.g. "PWR d8 +2" */
 export const statSummary = (character, attribute) =>
   `${short(attribute)} d${stat(character, attribute).die} ${signed(modifier(character, attribute))}`;
 

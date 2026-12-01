@@ -15,7 +15,7 @@ struct Essence: Codable, Identifiable, Equatable {
 
     var id = UUID()
     var name = ""
-    var linkedAttribute: Attribute = .str
+    var linkedAttribute: Attribute = .power
     var abilities: [Ability] = (0..<Essence.abilityCount).map { _ in Ability() }
 }
 
@@ -40,7 +40,7 @@ struct PlayerCharacter: Codable, Identifiable, Equatable {
 
     func modifier(_ attribute: Attribute) -> Int { stat(attribute).modifier }
 
-    /// e.g. "STR d8 +2"
+    /// e.g. "PWR d8 +2"
     func statSummary(_ attribute: Attribute) -> String {
         "\(attribute.shortName) \(stat(attribute).die.label) \(modifier(attribute).signedString)"
     }
@@ -60,4 +60,34 @@ enum DamageKind: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var hpLoss: Int { self == .regular ? 1 : 2 }
     var label: String { self == .regular ? "Regular (-1)" : "Ability (-2)" }
+}
+
+// MARK: - Tolerant decoding
+// Saves from before the Power/Speed/Spirit/Recovery attributes use keys like "str" or "dex".
+// Unknown attributes are dropped (stats fall back to defaults) instead of failing the whole load.
+
+extension Essence {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        linkedAttribute = (try? c.decode(Attribute.self, forKey: .linkedAttribute)) ?? .power
+        abilities = try c.decode([Ability].self, forKey: .abilities)
+    }
+}
+
+extension PlayerCharacter {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        rank = try c.decode(String.self, forKey: .rank)
+        notes = try c.decode(String.self, forKey: .notes)
+        let rawStats = try c.decodeIfPresent([String: Stat].self, forKey: .stats) ?? [:]
+        stats = Dictionary(uniqueKeysWithValues: Attribute.allCases.map { ($0, rawStats[$0.rawValue] ?? Stat()) })
+        hp = try c.decode(Int.self, forKey: .hp)
+        inCombat = try c.decode(Bool.self, forKey: .inCombat)
+        essences = try c.decode([Essence].self, forKey: .essences)
+        confluence = try c.decode(Essence.self, forKey: .confluence)
+    }
 }

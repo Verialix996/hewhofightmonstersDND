@@ -603,7 +603,7 @@ const actions = {
   },
 
   "open-damage": () =>
-    openModal({ kind: "damage", charId: ui.charId, attribute: "con", dc: 10, damageKind: "regular", result: null }),
+    openModal({ kind: "damage", charId: ui.charId, attribute: "recovery", dc: 10, damageKind: "regular", result: null }),
   "roll-damage": () => {
     const c = store.get(m.charId);
     m.result = R.damageCheck(c, m.attribute, m.dc, m.damageKind);
@@ -611,7 +611,7 @@ const actions = {
     store.changed();
     renderAll();
   },
-  "open-recovery": () => openModal({ kind: "recovery", charId: ui.charId, attribute: "con", dc: 10, results: [] }),
+  "open-recovery": () => openModal({ kind: "recovery", charId: ui.charId, attribute: "recovery", dc: 10, results: [] }),
   "roll-recovery": () => {
     const c = store.get(m.charId);
     const r = R.recoveryRoll(c, m.attribute, m.dc);

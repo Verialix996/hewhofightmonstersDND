@@ -27,7 +27,7 @@ final class RollEngineTests: XCTestCase {
         XCTAssertTrue(RollEngine.isAutoPass(stat: stat, dc: 5))
         XCTAssertFalse(RollEngine.isAutoPass(stat: stat, dc: 6))
 
-        let result = RollEngine.check(label: "x", attribute: .str, stat: stat, dc: 5) { _ in
+        let result = RollEngine.check(label: "x", attribute: .power, stat: stat, dc: 5) { _ in
             XCTFail("auto-pass must not roll"); return 1
         }
         XCTAssertEqual(result.outcome, .autoPass)
@@ -36,12 +36,12 @@ final class RollEngineTests: XCTestCase {
 
     func testCheckRollsAndAddsModifierWhenNotAutoPass() {
         let stat = Stat(die: .d8, score: 12)
-        let fail = RollEngine.check(label: "x", attribute: .str, stat: stat, dc: 6,
+        let fail = RollEngine.check(label: "x", attribute: .power, stat: stat, dc: 6,
                                     roll: ScriptedRoller([3]).roll)
         XCTAssertEqual(fail.total, 4)
         XCTAssertEqual(fail.outcome, .fail)
 
-        let pass = RollEngine.check(label: "x", attribute: .str, stat: stat, dc: 6,
+        let pass = RollEngine.check(label: "x", attribute: .power, stat: stat, dc: 6,
                                     roll: ScriptedRoller([8, 2]).roll)
         XCTAssertEqual(pass.chain, [8, 2])
         XCTAssertEqual(pass.total, 11)
@@ -50,7 +50,7 @@ final class RollEngineTests: XCTestCase {
     }
 
     func testCheckWithoutDC() {
-        let result = RollEngine.check(label: "x", attribute: .dex, stat: Stat(die: .d8, score: 8),
+        let result = RollEngine.check(label: "x", attribute: .speed, stat: Stat(die: .d8, score: 8),
                                       dc: nil, roll: ScriptedRoller([5]).roll)
         XCTAssertEqual(result.total, 4)
         XCTAssertEqual(result.outcome, .noDC)
@@ -58,14 +58,14 @@ final class RollEngineTests: XCTestCase {
 
     func testAbilityRollUsesLinkedStatAndExtraDice() {
         var character = PlayerCharacter()
-        character.stats[.wis] = Stat(die: .d10, score: 16) // +3
+        character.stats[.spirit] = Stat(die: .d10, score: 16) // +3
         var essence = Essence()
-        essence.linkedAttribute = .wis
+        essence.linkedAttribute = .spirit
         let ability = Ability(name: "Mend", dice: "1d4+1", isHeal: true)
 
         let result = RollEngine.abilityRoll(ability, essence: essence, character: character,
                                             dc: nil, roll: ScriptedRoller([7, 3]).roll)
-        XCTAssertEqual(result.attribute, .wis)
+        XCTAssertEqual(result.attribute, .spirit)
         XCTAssertEqual(result.total, 10)
         XCTAssertEqual(result.extraRolls, [3])
         XCTAssertEqual(result.extraTotal, 4)
@@ -76,21 +76,21 @@ final class RollEngineTests: XCTestCase {
 
     func testFailedDamageCheckCostsOneOrTwoHP() {
         var character = PlayerCharacter()
-        character.stats[.con] = Stat(die: .d8, score: 10)
+        character.stats[.recovery] = Stat(die: .d8, score: 10)
 
-        _ = RollEngine.damageCheck(&character, attribute: .con, dc: 10, kind: .regular,
+        _ = RollEngine.damageCheck(&character, attribute: .recovery, dc: 10, kind: .regular,
                                    roll: ScriptedRoller([2]).roll)
         XCTAssertEqual(character.hp, 4)
 
-        _ = RollEngine.damageCheck(&character, attribute: .con, dc: 10, kind: .ability,
+        _ = RollEngine.damageCheck(&character, attribute: .recovery, dc: 10, kind: .ability,
                                    roll: ScriptedRoller([2]).roll)
         XCTAssertEqual(character.hp, 2)
     }
 
     func testPassedDamageCheckCostsNothing() {
         var character = PlayerCharacter()
-        character.stats[.con] = Stat(die: .d8, score: 10)
-        let result = RollEngine.damageCheck(&character, attribute: .con, dc: 5, kind: .ability,
+        character.stats[.recovery] = Stat(die: .d8, score: 10)
+        let result = RollEngine.damageCheck(&character, attribute: .recovery, dc: 5, kind: .ability,
                                             roll: ScriptedRoller([5]).roll)
         XCTAssertEqual(result.outcome, .pass)
         XCTAssertEqual(character.hp, 5)
@@ -99,7 +99,7 @@ final class RollEngineTests: XCTestCase {
     func testDamageNeverGoesBelowZero() {
         var character = PlayerCharacter()
         character.hp = 1
-        _ = RollEngine.damageCheck(&character, attribute: .con, dc: 20, kind: .ability,
+        _ = RollEngine.damageCheck(&character, attribute: .recovery, dc: 20, kind: .ability,
                                    roll: ScriptedRoller([1]).roll)
         XCTAssertEqual(character.hp, 0)
     }
@@ -109,14 +109,14 @@ final class RollEngineTests: XCTestCase {
     func testRecoveryHealsOnePerPassUntilFull() {
         var character = PlayerCharacter()
         character.hp = 3
-        character.stats[.con] = Stat(die: .d8, score: 10)
+        character.stats[.recovery] = Stat(die: .d8, score: 10)
 
         var last: RollResult?
         XCTAssertTrue(RollEngine.canKeepRecovering(character, after: last))
-        last = RollEngine.recoveryRoll(&character, attribute: .con, dc: 5, roll: ScriptedRoller([5]).roll)
+        last = RollEngine.recoveryRoll(&character, attribute: .recovery, dc: 5, roll: ScriptedRoller([5]).roll)
         XCTAssertEqual(character.hp, 4)
         XCTAssertTrue(RollEngine.canKeepRecovering(character, after: last))
-        last = RollEngine.recoveryRoll(&character, attribute: .con, dc: 5, roll: ScriptedRoller([5]).roll)
+        last = RollEngine.recoveryRoll(&character, attribute: .recovery, dc: 5, roll: ScriptedRoller([5]).roll)
         XCTAssertEqual(character.hp, 5)
         XCTAssertFalse(RollEngine.canKeepRecovering(character, after: last))
     }
@@ -124,7 +124,7 @@ final class RollEngineTests: XCTestCase {
     func testRecoveryStopsOnFailure() {
         var character = PlayerCharacter()
         character.hp = 2
-        let last = RollEngine.recoveryRoll(&character, attribute: .con, dc: 10, roll: ScriptedRoller([1]).roll)
+        let last = RollEngine.recoveryRoll(&character, attribute: .recovery, dc: 10, roll: ScriptedRoller([1]).roll)
         XCTAssertEqual(character.hp, 2)
         XCTAssertFalse(RollEngine.canKeepRecovering(character, after: last))
     }
