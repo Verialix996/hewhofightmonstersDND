@@ -1,6 +1,5 @@
 import * as R from "./rules.js";
 import { Store } from "./store.js";
-import { EXAMPLES } from "./examples.js";
 
 const store = new Store();
 const app = document.getElementById("app");
@@ -151,7 +150,7 @@ function renderList() {
 
   app.innerHTML = `
     <header class="bar"><div class="bar-side"></div><h1>Characters</h1>
-      <div class="bar-side right"><button class="icon-btn accent" data-action="open-add" aria-label="Add character">${I.plus}</button></div>
+      <div class="bar-side right"><button class="icon-btn accent" data-action="add-new" aria-label="New character">${I.plus}</button></div>
     </header>
     <main>
       ${
@@ -305,20 +304,6 @@ function renderModal() {
   const done = `<button class="text-btn strong" data-action="close-modal">Done</button>`;
 
   switch (m.kind) {
-    case "add":
-      title = "Add Character";
-      body = section(
-        "",
-        `<button class="row action" data-action="add-new">${I.plus}<span>New Character</span></button>`
-      ) +
-        section(
-          "Examples",
-          EXAMPLES.map(
-            (e, i) => `<button class="row action" data-action="add-example" data-index="${i}"><span>${esc(e.name)}</span></button>`
-          ).join("")
-        );
-      break;
-
     case "confirm-delete": {
       const target = store.get(m.id);
       title = "Delete Character";
@@ -535,15 +520,10 @@ const slug = (s) => (s || "character").toLowerCase().replace(/[^a-z0-9]+/g, "-")
 const today = () => new Date().toISOString().slice(0, 10);
 
 const actions = {
-  "open-add": () => openModal({ kind: "add" }),
   "add-new": () => {
     const c = store.add();
     closeModal();
     location.hash = `#/c/${encodeURIComponent(c.id)}`;
-  },
-  "add-example": (el) => {
-    store.add(EXAMPLES[Number(el.dataset.index)].make());
-    closeModal();
   },
   "ask-delete": (el) => openModal({ kind: "confirm-delete", id: el.dataset.id }),
   "confirm-delete": () => {
